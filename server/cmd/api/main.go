@@ -1,46 +1,48 @@
 package main
 
 import (
+	"bytes"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"io/ioutil"
 	"log"
 	"net/http"
-	"os"
-	"path/filepath"
+	"os/exec"
 )
+
+type Config struct {
+	KnutJournalFilePath string `json:"KnutJournalFilePath"`
+}
+
+var appConfig Config
 
 func healthzHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "Hello, World!")
 }
 
-func balanceSheetHandler(filePath string) http.HandlerFunc {
+func balanceSheetHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		wd, err := os.Getwd()
-		if err != nil {
-			log.Printf("Error getting working directory: %v", err)
-		}
-		log.Printf("Current working directory: %s", wd)
+		// Execute the knut command
+		cmd := exec.Command("knut", "balance", "-v", "CHF", "-m", "2", "--years", appConfig.KnutJournalFilePath, "--csv")
+		var out bytes.Buffer
+		var stderr bytes.Buffer
+		cmd.Stdout = &out
+		cmd.Stderr = &stderr
 
-		absPath, err := filepath.Abs(filePath)
-		if err != nil {
-			log.Printf("Error getting absolute path: %v", err)
-		}
-		log.Printf("Trying to open file at: %s", absPath)
+		log.Printf("Running command: %s", cmd.String())
 
-		file, err := os.Open(filePath)
-		if err != nil {
-			log.Printf("Error opening file: %v", err)
-			http.Error(w, "Could not open CSV file", http.StatusInternalServerError)
+		if err := cmd.Run(); err != nil {
+			log.Printf("Error executing knut command: %v\nStderr: %s", err, stderr.String())
+			http.Error(w, "Could not generate balance sheet data", http.StatusInternalServerError)
 			return
 		}
-		defer file.Close()
 
-		reader := csv.NewReader(file)
+		reader := csv.NewReader(&out)
 		records, err := reader.ReadAll()
 		if err != nil {
-			log.Printf("Error parsing CSV: %v", err)
-			http.Error(w, "Could not parse CSV file", http.StatusInternalServerError)
+			log.Printf("Error parsing CSV from knut output: %v", err)
+			http.Error(w, "Could not parse balance sheet data", http.StatusInternalServerError)
 			return
 		}
 
@@ -67,8 +69,19 @@ func balanceSheetHandler(filePath string) http.HandlerFunc {
 }
 
 func main() {
+	// Load configuration
+	configPath := "./config.json"
+	configData, err := ioutil.ReadFile(configPath)
+	if err != nil {
+		log.Fatalf("Error reading config file %s: %v", configPath, err)
+	}
+
+	if err := json.Unmarshal(configData, &appConfig); err != nil {
+		log.Fatalf("Error unmarshaling config data: %v", err)
+	}
+
 	http.HandleFunc("/api/v1/healthz", healthzHandler)
-	http.HandleFunc("/api/v1/balance-sheet", balanceSheetHandler("../balance_years.csv"))
+	http.HandleFunc("/api/v1/balance-sheet", balanceSheetHandler())
 
 	fmt.Println("Server starting on port 8080...")
 	if err := http.ListenAndServe(":8080", nil); err != nil {

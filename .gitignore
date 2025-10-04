@@ -8,6 +8,3 @@
 # Go build artifacts
 /server/knut-web-ui-binary
 *.exe
-
-# Local data files
-balance_years.csv

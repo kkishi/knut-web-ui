@@ -14,7 +14,8 @@ All notable changes to this project will be documented in this file.
 
 -   **Backend (Go):**
     -   Created a simple HTTP server with a health check endpoint (`/api/v1/healthz`).
-    -   Implemented an endpoint (`/api/v1/balance-sheet`) to read a CSV file (`balance_years.csv`), parse it, and return the data as JSON.
+    -   Implemented an endpoint (`/api/v1/balance-sheet`) to dynamically generate balance sheet data by executing the `knut` command and returning the output as JSON.
+    -   Added a `server/config.json` file to specify the path to the `knut` journal file.
     -   Added unit tests for the API handlers.
     -   Included logging for easier debugging.
 
@@ -32,19 +33,15 @@ All notable changes to this project will be documented in this file.
     -   Created this `CHANGELOG.md` to document project progress.
     -   Added `CHECKPOINT.md` to track development status and next steps.
 
-### Data File (`balance_years.csv`)
+### Configuration (`server/config.json`)
 
-This application requires a CSV file named `balance_years.csv` to be present in the project's root directory.
-
--   **Generation:**
-    The user should generate this file using their own financial data. An example command using `knut` is:
-    ```sh
-    knut balance -v CHF -m 2 --years journal.knut --csv > /path/to/knut-web-ui/balance_years.csv
+-   The `server/config.json` file is used to specify the path to your `knut` journal file. An example configuration is:
+    ```json
+    {
+      "KnutJournalFilePath": "/home/keisuke/projects/knut-journal/journal.knut"
+    }
     ```
-    Replace `/path/to/knut-web-ui/` with the actual path to this project's root directory.
-
--   **Format:**
-    The CSV file must have a header row, and all subsequent rows must have the same number of columns as the header. The first column must be named `Account`.
+    **Important:** You must update `KnutJournalFilePath` to the actual absolute path of your `journal.knut` file.
 
 -   **.gitignore:**
-    The `balance_years.csv` file is included in the root `.gitignore` file to prevent accidental commits of personal financial data.
+    The `balance_years.csv` and `balance_years_original.csv` files are included in the root `.gitignore` file to prevent accidental commits of personal financial data, as they are now dynamically generated or used for reference.
