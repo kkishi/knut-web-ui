@@ -99,7 +99,7 @@ go 1.21 // Or your Go version
 -   The React client has been created using `create-react-app`.
 -   The nested `client/.git` directory has been deleted.
 -   All initial files have been committed to the main branch.
--   Implemented UI controls for balance sheet detail level, period (days, weeks, months, quarters, years), and date range (from/to).
+-   Implemented UI controls for balance sheet detail level, period (days, weeks, months, quarters, years), date range (from/to), and dynamic commodity selection.
 
 **Last Commit Message:** `Initial commit: Scaffold React client and Go server in monorepo`
 
@@ -117,4 +117,4 @@ go 1.21 // Or your Go version
 - [x] **Create a service for API calls.** Create a file like `client/src/services/api.js` to handle `fetch` or `axios` requests to the backend.
 - [x] **Fetch data from the backend.** Use the `useEffect` hook in `App.js` to call the `/api/v1/healthz` endpoint and display the server status on the page.
 - [x] **Component Structure.** Begin creating a component tree inside `client/src/components/` for the main UI elements.
-- [x] **Implement UI controls for balance sheet parameters.** Added controls for detail level, period, and date range.
+- [x] **Implement UI controls for balance sheet parameters.** Added controls for detail level, period, date range, and dynamic commodity selection.

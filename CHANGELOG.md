@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
     -   Added a UI option to change the detail level (`-m $level`) for the balance sheet.
     -   Implemented a UI control for switching between different periods (`--days`, `--weeks`, `--months`, `--quarters`, `--years`).
     -   Added UI controls for specifying `--from` and `--to` dates for the balance sheet.
+    -   Implemented dynamic commodity selection based on `knut balance` output.
 
 ## [0.1.0] - 2025-10-04
 

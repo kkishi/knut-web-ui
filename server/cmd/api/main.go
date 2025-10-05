@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os/exec"
+	"strings"
 )
 
 type Config struct {
@@ -16,6 +17,61 @@ type Config struct {
 }
 
 var appConfig Config
+var availableCommodities []string
+
+func getAvailableCommodities() error {
+	cmd := exec.Command("knut", "balance", appConfig.KnutJournalFilePath, "--csv")
+	var out bytes.Buffer
+	var stderr bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = &stderr
+
+	log.Printf("Running command to get commodities: %s", cmd.String())
+
+	if err := cmd.Run(); err != nil {
+		log.Printf("Error executing knut balance command for commodities: %v\nStderr: %s", err, stderr.String())
+		return fmt.Errorf("could not get available commodities: %w", err)
+	}
+
+	reader := csv.NewReader(&out)
+	records, err := reader.ReadAll()
+	if err != nil {
+		log.Printf("Error parsing CSV from knut balance output for commodities: %v", err)
+		return fmt.Errorf("could not parse commodities from balance output: %w", err)
+	}
+
+	if len(records) < 2 { // Expecting at least a header and one data row
+		return fmt.Errorf("no records found in knut balance output for commodities")
+	}
+
+	header := records[0]
+	commIndex := -1
+	for i, h := range header {
+		if h == "Comm" {
+			commIndex = i
+			break
+		}
+	}
+
+	if commIndex == -1 {
+		return fmt.Errorf("'Comm' column not found in knut balance output header")
+	}
+
+	commodities := make(map[string]bool)
+	for _, row := range records[1:] { // Skip header row
+		if commIndex < len(row) {
+			commodity := strings.TrimSpace(row[commIndex])
+			if commodity != "" {
+				commodities[commodity] = true
+			}
+		}
+	}
+
+	for commodity := range commodities {
+		availableCommodities = append(availableCommodities, commodity)
+	}
+	return nil
+}
 
 func healthzHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "Hello, World!")
@@ -35,8 +91,13 @@ func balanceSheetHandler() http.HandlerFunc {
 
 		from := r.URL.Query().Get("from")
 		to := r.URL.Query().Get("to")
+		commodity := r.URL.Query().Get("commodity")
 
-		args := []string{"balance", "-v", "CHF", "-m", level, period, appConfig.KnutJournalFilePath, "--csv"}
+		args := []string{"balance", "-m", level, period, appConfig.KnutJournalFilePath, "--csv"}
+
+		if commodity != "" && commodity != "None" {
+			args = append(args, "-v", commodity)
+		}
 
 		if from != "" {
 			args = append(args, "--from", from)
@@ -102,11 +163,22 @@ func main() {
 		log.Fatalf("Error unmarshaling config data: %v", err)
 	}
 
+	// Populate available commodities
+	if err := getAvailableCommodities(); err != nil {
+		log.Fatalf("Error getting available commodities: %v", err)
+	}
+
 	http.HandleFunc("/api/v1/healthz", healthzHandler)
 	http.HandleFunc("/api/v1/balance-sheet", balanceSheetHandler())
+	http.HandleFunc("/api/v1/commodities", commoditiesHandler)
 
 	fmt.Println("Server starting on port 8080...")
 	if err := http.ListenAndServe(":8080", nil); err != nil {
 		fmt.Printf("Error starting server: %s\n", err)
 	}
+}
+
+func commoditiesHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(availableCommodities)
 }

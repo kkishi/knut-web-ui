@@ -65,14 +65,16 @@ const YearlyExpenseChart = ({ allData }) => {
   );
 };
 
-function BalanceSheetTable({ data, headers }) {
+function BalanceSheetTable({ data, headers, selectedCommodity }) {
+  const displayHeaders = selectedCommodity !== 'None' ? headers.filter(h => h !== 'Comm') : headers;
+
   return (
     <>
       <h1>Balance Sheet</h1>
       <table>
         <thead>
           <tr>
-            {headers.map(header => (
+            {displayHeaders.map(header => (
               <th key={header}>
                 {header.match(/\d{4}/) ? (
                   <Link to={`/expenses/${header.match(/\d{4}/)[0]}`}>
@@ -97,7 +99,7 @@ function BalanceSheetTable({ data, headers }) {
 
             return (
               <tr key={index} className={rowClass}>
-                {headers.map(header => {
+                {displayHeaders.map(header => {
                   if (header === 'Account') {
                     return (
                       <td key={header} style={{ paddingLeft: isSubAccount ? '2em' : '0.75em' }}>
@@ -140,9 +142,32 @@ function App() {
   const [period, setPeriod] = useState('--years'); // Default period
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState(new Date().toISOString().split('T')[0]); // Default to current date
+  const [commodity, setCommodity] = useState('CHF'); // Default commodity
+  const [availableCommodities, setAvailableCommodities] = useState([]);
 
   useEffect(() => {
+    // Fetch available commodities
+    fetch('/api/v1/commodities')
+      .then(response => response.json())
+      .then(data => {
+        setAvailableCommodities(data);
+        if (data.length > 0) {
+          // If the current commodity is not 'None' and not in the fetched list, set to first available
+          if (commodity !== 'None' && !data.includes(commodity)) {
+            setCommodity(data[0]);
+          }
+        } else { // If no commodities are available
+          setCommodity('None');
+        }
+      })
+      .catch(error => {
+        console.error('Error fetching commodities:', error);
+      });
+
     let url = `/api/v1/balance-sheet?level=${level}&period=${period}`;
+    if (commodity !== 'None') {
+      url += `&commodity=${commodity}`;
+    }
     if (fromDate) {
       url += `&from=${fromDate}`;
     }
@@ -160,7 +185,7 @@ function App() {
         console.error('Error fetching data:', error);
         setLoading(false);
       });
-  }, [level, period, fromDate, toDate]); // Re-run effect when level, period, fromDate, or toDate changes
+  }, [level, period, fromDate, toDate, commodity]); // Re-run effect when level, period, fromDate, toDate, or commodity changes
 
   if (loading) {
     return <div>Loading...</div>;
@@ -171,7 +196,8 @@ function App() {
   }
 
   const originalHeaders = Object.keys(data[0]);
-  const headers = ['Account', ...originalHeaders.filter(h => h !== 'Account').sort()];
+  const otherHeaders = originalHeaders.filter(h => h !== 'Account' && h !== 'Comm').sort();
+  const headers = ['Account', 'Comm', ...otherHeaders];
 
   return (
     <div className="App">
@@ -197,9 +223,17 @@ function App() {
 
         <label htmlFor="to-date" style={{ marginLeft: '20px' }}>To: </label>
         <input type="date" id="to-date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+
+        <label htmlFor="commodity-select" style={{ marginLeft: '20px' }}>Commodity: </label>
+        <select id="commodity-select" value={commodity} onChange={(e) => setCommodity(e.target.value)}>
+          <option value="None">None</option>
+          {availableCommodities.map(c => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
       </div>
       <Routes>
-        <Route path="/" element={<BalanceSheetTable data={data} headers={headers} />} />
+        <Route path="/" element={<BalanceSheetTable data={data} headers={headers} selectedCommodity={commodity} />} />
         <Route path="/expenses/:year" element={<YearlyExpenseChart allData={data} />} />
       </Routes>
     </div>
