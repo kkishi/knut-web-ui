@@ -2,7 +2,7 @@
 
 **Project:** Full-Stack Web Application with React and Golang
 **Status:** Backend development complete, frontend in progress
-**Date:** 2025-10-04
+**Date:** 2025-10-05
 
 ## 1. Project Goal
 
@@ -99,6 +99,7 @@ go 1.21 // Or your Go version
 -   The React client has been created using `create-react-app`.
 -   The nested `client/.git` directory has been deleted.
 -   All initial files have been committed to the main branch.
+-   Implemented UI controls for balance sheet detail level, period (days, weeks, months, quarters, years), and date range (from/to).
 
 **Last Commit Message:** `Initial commit: Scaffold React client and Go server in monorepo`
 
@@ -112,12 +113,8 @@ go 1.21 // Or your Go version
 - [ ] **Implement Handlers.** Create handler functions in a `server/internal/handlers` directory to manage incoming HTTP requests for your models.
 
 ### Frontend Development (`/client`)
-1.  **Clean up boilerplate.** Remove the default logo and text from `client/src/App.js`.
-2.  **Create a service for API calls.** Create a file like `client/src/services/api.js` to handle `fetch` or `axios` requests to the backend.
-3.  **Fetch data from the backend.** Use the `useEffect` hook in `App.js` to call the `/api/v1/healthz` endpoint and display the server status on the page. This will confirm the proxy is working correctly.
-4.  **Component Structure.** Begin creating a component tree inside `client/src/components/` for the main UI elements.
-
-### First Development Goal
--   **Task:** Create a simple "To-Do" feature.
-    -   **Backend:** Implement `GET /api/v1/todos` and `POST /api/v1/todos` endpoints. Use an in-memory slice to store the to-do items for now (no database needed yet).
-    -   **Frontend:** Create a `TodoList` component that fetches and displays the to-do items, and an `AddTodoForm` component to add new items.
+- [x] **Clean up boilerplate.** Remove the default logo and text from `client/src/App.js`.
+- [x] **Create a service for API calls.** Create a file like `client/src/services/api.js` to handle `fetch` or `axios` requests to the backend.
+- [x] **Fetch data from the backend.** Use the `useEffect` hook in `App.js` to call the `/api/v1/healthz` endpoint and display the server status on the page.
+- [x] **Component Structure.** Begin creating a component tree inside `client/src/components/` for the main UI elements.
+- [x] **Implement UI controls for balance sheet parameters.** Added controls for detail level, period, and date range.

@@ -23,8 +23,30 @@ func healthzHandler(w http.ResponseWriter, r *http.Request) {
 
 func balanceSheetHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		level := r.URL.Query().Get("level")
+		if level == "" {
+			level = "2" // Default level
+		}
+
+		period := r.URL.Query().Get("period")
+		if period == "" {
+			period = "--years" // Default period
+		}
+
+		from := r.URL.Query().Get("from")
+		to := r.URL.Query().Get("to")
+
+		args := []string{"balance", "-v", "CHF", "-m", level, period, appConfig.KnutJournalFilePath, "--csv"}
+
+		if from != "" {
+			args = append(args, "--from", from)
+		}
+		if to != "" {
+			args = append(args, "--to", to)
+		}
+
 		// Execute the knut command
-		cmd := exec.Command("knut", "balance", "-v", "CHF", "-m", "2", "--years", appConfig.KnutJournalFilePath, "--csv")
+		cmd := exec.Command("knut", args...)
 		var out bytes.Buffer
 		var stderr bytes.Buffer
 		cmd.Stdout = &out

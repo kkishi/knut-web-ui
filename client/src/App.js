@@ -136,9 +136,21 @@ function BalanceSheetTable({ data, headers }) {
 function App() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [level, setLevel] = useState('2'); // Default level
+  const [period, setPeriod] = useState('--years'); // Default period
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState(new Date().toISOString().split('T')[0]); // Default to current date
 
   useEffect(() => {
-    fetch('/api/v1/balance-sheet')
+    let url = `/api/v1/balance-sheet?level=${level}&period=${period}`;
+    if (fromDate) {
+      url += `&from=${fromDate}`;
+    }
+    if (toDate) {
+      url += `&to=${toDate}`;
+    }
+
+    fetch(url)
       .then(response => response.json())
       .then(data => {
         setData(data);
@@ -148,7 +160,7 @@ function App() {
         console.error('Error fetching data:', error);
         setLoading(false);
       });
-  }, []);
+  }, [level, period, fromDate, toDate]); // Re-run effect when level, period, fromDate, or toDate changes
 
   if (loading) {
     return <div>Loading...</div>;
@@ -163,6 +175,29 @@ function App() {
 
   return (
     <div className="App">
+      <div style={{ marginBottom: '20px' }}>
+        <label htmlFor="level-select">Detail Level: </label>
+        <select id="level-select" value={level} onChange={(e) => setLevel(e.target.value)}>
+          {[1, 2, 3, 4, 5].map(l => (
+            <option key={l} value={l}>{l}</option>
+          ))}
+        </select>
+
+        <label htmlFor="period-select" style={{ marginLeft: '20px' }}>Period: </label>
+        <select id="period-select" value={period} onChange={(e) => setPeriod(e.target.value)}>
+          <option value="--days">Days</option>
+          <option value="--weeks">Weeks</option>
+          <option value="--months">Months</option>
+          <option value="--quarters">Quarters</option>
+          <option value="--years">Years</option>
+        </select>
+
+        <label htmlFor="from-date" style={{ marginLeft: '20px' }}>From: </label>
+        <input type="date" id="from-date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+
+        <label htmlFor="to-date" style={{ marginLeft: '20px' }}>To: </label>
+        <input type="date" id="to-date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+      </div>
       <Routes>
         <Route path="/" element={<BalanceSheetTable data={data} headers={headers} />} />
         <Route path="/expenses/:year" element={<YearlyExpenseChart allData={data} />} />
