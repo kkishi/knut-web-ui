@@ -8,3 +8,4 @@
 # Go build artifacts
 /server/knut-web-ui-binary
 *.exe
+.venv/
