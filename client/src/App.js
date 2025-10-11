@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import { Routes, Route, Link, useParams } from 'react-router-dom';
-import ExpensePieChart from './components/ExpensePieChart';
+import SunburstChart from './components/SunburstChart';
 
 const mainAccounts = [
   'Assets', 'Liabilities', 'Equity', 'Income', 'Expenses',
@@ -20,46 +20,100 @@ function formatNumber(value) {
 }
 
 // Component for year-specific expense chart
-const YearlyExpenseChart = ({ allData }) => {
+const YearlyExpenseChart = ({ allData, expenseLevel }) => {
   const { year } = useParams();
 
   if (!allData || allData.length === 0) {
     return <p>No data available for chart.</p>;
   }
 
-  const yearHeader = allData[0] ? Object.keys(allData[0]).find(h => h.includes(year)) : null;
+  // Ensure allData[0] exists before trying to access its keys
+  if (!allData[0]) {
+    return <p>Invalid data structure for chart.</p>;
+  }
+
+  const yearHeader = Object.keys(allData[0]).find(h => h.includes(year));
 
   if (!yearHeader) {
     return <p>No data for year {year}.</p>;
   }
 
-  const expenseData = [];
-  let inExpensesSection = false;
+  const expenseData = allData
+    .filter(row => row.Account.startsWith('Expenses:'))
+    .map(row => ({
+      name: row.Account,
+      value: Math.abs(parseFloat(row[yearHeader]) || 0),
+    }))
+    .filter(item => item.value > 0);
 
-  for (const row of allData) {
-    if (row.Account === 'Expenses') {
-      inExpensesSection = true;
-      continue;
-    }
-    if (row.Account.startsWith('Total') || row.Account === 'Delta') {
-      inExpensesSection = false;
-    }
+  // Transform flat expenseData into hierarchical data for SunburstChart
+  const hierarchicalData = { name: "Expenses", children: [] }; // Root node is "Expenses"
 
-    if (inExpensesSection && row.Account.trim() !== '') {
-      const value = parseFloat(row[yearHeader]);
-      if (!isNaN(value) && value < 0) { // Expenses are typically negative
-        expenseData.push({
-          name: row.Account,
-          value: Math.abs(value),
-        });
+  expenseData.forEach(item => {
+    const parts = item.name.split(':').map(s => s.trim());
+    let currentParent = hierarchicalData; // Start from the root of the expense tree
+
+    // Skip the first part ("Expenses") as hierarchicalData is already the root
+    for (let i = 1; i < parts.length; i++) { // Start from index 1
+      const part = parts[i];
+
+      // Ensure currentParent.children exists before trying to find a child
+      if (!currentParent.children) {
+        currentParent.children = [];
       }
+
+      let childNode = currentParent.children.find(child => child.name === part);
+
+      if (!childNode) {
+        childNode = { name: part };
+        // Only add children array if it's an intermediate node
+        if (i < parts.length - 1) {
+          childNode.children = [];
+        }
+        currentParent.children.push(childNode);
+      }
+      // If it's the last part, assign the value
+      if (i === parts.length - 1) {
+        childNode.value = item.value;
+      }
+      // Move down to the current child node for the next iteration
+      currentParent = childNode;
     }
-  }
+  });
+
+  // Filter hierarchy based on expenseLevel
+  const numericExpenseLevel = parseInt(expenseLevel, 10);
+  const filterHierarchy = (node, currentDepth) => {
+    if (!node) return null;
+
+    // If we are at or beyond the desired level, aggregate values and stop recursing
+    if (currentDepth >= numericExpenseLevel) {
+      const aggregatedValue = node.children
+        ? node.children.reduce((sum, child) => sum + child.value, node.value || 0)
+        : node.value;
+      return { name: node.name, value: aggregatedValue, children: [] }; // Always include empty children array
+    }
+
+    // If we are above the desired level, and have children, recurse
+    if (node.children && node.children.length > 0) {
+      const newChildren = node.children
+        .map(child => filterHierarchy(child, currentDepth + 1))
+        .filter(child => child !== null);
+
+      // Always return a node with a children array if it's an intermediate node
+      return { ...node, children: newChildren };
+    }
+
+    // If no children or no recursion needed, return the node as is
+    return node;
+  };
+
+  const filteredHierarchicalData = filterHierarchy(hierarchicalData, 0); // Start filtering from depth 0 (root)
 
   return (
     <div className="yearly-chart-container">
       <h2>Expense Distribution ({year})</h2>
-      <ExpensePieChart data={expenseData} />
+      <SunburstChart data={filteredHierarchicalData} />
       <Link to="/">Back to Balance Sheet</Link>
     </div>
   );
@@ -234,7 +288,7 @@ function App() {
       </div>
       <Routes>
         <Route path="/" element={<BalanceSheetTable data={data} headers={headers} selectedCommodity={commodity} />} />
-        <Route path="/expenses/:year" element={<YearlyExpenseChart allData={data} />} />
+        <Route path="/expenses/:year" element={<YearlyExpenseChart allData={data} expenseLevel={level} />} />
       </Routes>
     </div>
   );

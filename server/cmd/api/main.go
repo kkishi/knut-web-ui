@@ -93,7 +93,7 @@ func balanceSheetHandler() http.HandlerFunc {
 		to := r.URL.Query().Get("to")
 		commodity := r.URL.Query().Get("commodity")
 
-		args := []string{"balance", "-m", level, period, appConfig.KnutJournalFilePath, "--csv"}
+		args := []string{"balance", "-m", level, period, appConfig.KnutJournalFilePath, "--csv", "--full-name"}
 
 		if commodity != "" && commodity != "None" {
 			args = append(args, "-v", commodity)
