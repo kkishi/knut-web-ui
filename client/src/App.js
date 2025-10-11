@@ -1,22 +1,28 @@
-import React, { useState, useEffect } from 'react';
-import './App.css';
-import { Routes, Route, Link, useParams } from 'react-router-dom';
-import SunburstChart from './components/SunburstChart';
+import React, { useState, useEffect } from "react";
+import "./App.css";
+import { Routes, Route, Link, useParams } from "react-router-dom";
+import SunburstChart from "./components/SunburstChart";
 
 const mainAccounts = [
-  'Assets', 'Liabilities', 'Equity', 'Income', 'Expenses',
-  'Total (A+L)', 'Total (E+I+E)', 'Delta'
+  "Assets",
+  "Liabilities",
+  "Equity",
+  "Income",
+  "Expenses",
+  "Total (A+L)",
+  "Total (E+I+E)",
+  "Delta",
 ];
 
 function formatNumber(value) {
-  if (value === null || value === undefined || value === '') {
-    return '';
+  if (value === null || value === undefined || value === "") {
+    return "";
   }
   const number = parseFloat(value);
   if (isNaN(number)) {
     return value;
   }
-  return new Intl.NumberFormat('en-US').format(Math.round(number));
+  return new Intl.NumberFormat("en-US").format(Math.round(number));
 }
 
 // Component for year-specific expense chart
@@ -32,29 +38,30 @@ const YearlyExpenseChart = ({ allData, expenseLevel }) => {
     return <p>Invalid data structure for chart.</p>;
   }
 
-  const yearHeader = Object.keys(allData[0]).find(h => h.includes(year));
+  const yearHeader = Object.keys(allData[0]).find((h) => h.includes(year));
 
   if (!yearHeader) {
     return <p>No data for year {year}.</p>;
   }
 
   const expenseData = allData
-    .filter(row => row.Account.startsWith('Expenses:'))
-    .map(row => ({
+    .filter((row) => row.Account.startsWith("Expenses:"))
+    .map((row) => ({
       name: row.Account,
       value: Math.abs(parseFloat(row[yearHeader]) || 0),
     }))
-    .filter(item => item.value > 0);
+    .filter((item) => item.value > 0);
 
   // Transform flat expenseData into hierarchical data for SunburstChart
   const hierarchicalData = { name: "Expenses", children: [] }; // Root node is "Expenses"
 
-  expenseData.forEach(item => {
-    const parts = item.name.split(':').map(s => s.trim());
+  expenseData.forEach((item) => {
+    const parts = item.name.split(":").map((s) => s.trim());
     let currentParent = hierarchicalData; // Start from the root of the expense tree
 
     // Skip the first part ("Expenses") as hierarchicalData is already the root
-    for (let i = 1; i < parts.length; i++) { // Start from index 1
+    for (let i = 1; i < parts.length; i++) {
+      // Start from index 1
       const part = parts[i];
 
       // Ensure currentParent.children exists before trying to find a child
@@ -62,7 +69,9 @@ const YearlyExpenseChart = ({ allData, expenseLevel }) => {
         currentParent.children = [];
       }
 
-      let childNode = currentParent.children.find(child => child.name === part);
+      let childNode = currentParent.children.find(
+        (child) => child.name === part
+      );
 
       if (!childNode) {
         childNode = { name: part };
@@ -89,7 +98,10 @@ const YearlyExpenseChart = ({ allData, expenseLevel }) => {
     // If we are at or beyond the desired level, aggregate values and stop recursing
     if (currentDepth >= numericExpenseLevel) {
       const aggregatedValue = node.children
-        ? node.children.reduce((sum, child) => sum + child.value, node.value || 0)
+        ? node.children.reduce(
+            (sum, child) => sum + child.value,
+            node.value || 0
+          )
         : node.value;
       return { name: node.name, value: aggregatedValue, children: [] }; // Always include empty children array
     }
@@ -97,8 +109,8 @@ const YearlyExpenseChart = ({ allData, expenseLevel }) => {
     // If we are above the desired level, and have children, recurse
     if (node.children && node.children.length > 0) {
       const newChildren = node.children
-        .map(child => filterHierarchy(child, currentDepth + 1))
-        .filter(child => child !== null);
+        .map((child) => filterHierarchy(child, currentDepth + 1))
+        .filter((child) => child !== null);
 
       // Always return a node with a children array if it's an intermediate node
       return { ...node, children: newChildren };
@@ -120,7 +132,10 @@ const YearlyExpenseChart = ({ allData, expenseLevel }) => {
 };
 
 function BalanceSheetTable({ data, headers, selectedCommodity }) {
-  const displayHeaders = selectedCommodity !== 'None' ? headers.filter(h => h !== 'Comm') : headers;
+  const displayHeaders =
+    selectedCommodity !== "None"
+      ? headers.filter((h) => h !== "Comm")
+      : headers;
 
   return (
     <>
@@ -128,7 +143,7 @@ function BalanceSheetTable({ data, headers, selectedCommodity }) {
       <table>
         <thead>
           <tr>
-            {displayHeaders.map(header => (
+            {displayHeaders.map((header) => (
               <th key={header}>
                 {header.match(/\d{4}/) ? (
                   <Link to={`/expenses/${header.match(/\d{4}/)[0]}`}>
@@ -144,19 +159,22 @@ function BalanceSheetTable({ data, headers, selectedCommodity }) {
         <tbody>
           {data.map((row, index) => {
             const isMainAccount = mainAccounts.includes(row.Account);
-            const isSubAccount = !isMainAccount && row.Account.trim() !== '';
-            const isTotalRow = row.Account.startsWith('Total');
+            const isSubAccount = !isMainAccount && row.Account.trim() !== "";
+            const isTotalRow = row.Account.startsWith("Total");
 
-            let rowClass = '';
-            if (isMainAccount) rowClass = 'main-account';
-            if (isTotalRow) rowClass = 'total-row';
+            let rowClass = "";
+            if (isMainAccount) rowClass = "main-account";
+            if (isTotalRow) rowClass = "total-row";
 
             return (
               <tr key={index} className={rowClass}>
-                {displayHeaders.map(header => {
-                  if (header === 'Account') {
+                {displayHeaders.map((header) => {
+                  if (header === "Account") {
                     return (
-                      <td key={header} style={{ paddingLeft: isSubAccount ? '2em' : '0.75em' }}>
+                      <td
+                        key={header}
+                        style={{ paddingLeft: isSubAccount ? "2em" : "0.75em" }}
+                      >
                         {row[header]}
                       </td>
                     );
@@ -164,13 +182,13 @@ function BalanceSheetTable({ data, headers, selectedCommodity }) {
 
                   const value = row[header];
                   const number = parseFloat(value);
-                  const style = { textAlign: 'right' };
+                  const style = { textAlign: "right" };
 
                   if (!isNaN(number)) {
                     if (number > 0) {
-                      style.color = 'green';
+                      style.color = "green";
                     } else {
-                      style.color = 'red';
+                      style.color = "red";
                     }
                   }
 
@@ -192,34 +210,35 @@ function BalanceSheetTable({ data, headers, selectedCommodity }) {
 function App() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [level, setLevel] = useState('2'); // Default level
-  const [period, setPeriod] = useState('--years'); // Default period
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState(new Date().toISOString().split('T')[0]); // Default to current date
-  const [commodity, setCommodity] = useState('CHF'); // Default commodity
+  const [level, setLevel] = useState("2"); // Default level
+  const [period, setPeriod] = useState("--years"); // Default period
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState(new Date().toISOString().split("T")[0]); // Default to current date
+  const [commodity, setCommodity] = useState("CHF"); // Default commodity
   const [availableCommodities, setAvailableCommodities] = useState([]);
 
   useEffect(() => {
     // Fetch available commodities
-    fetch('/api/v1/commodities')
-      .then(response => response.json())
-      .then(data => {
+    fetch("/api/v1/commodities")
+      .then((response) => response.json())
+      .then((data) => {
         setAvailableCommodities(data);
         if (data.length > 0) {
           // If the current commodity is not 'None' and not in the fetched list, set to first available
-          if (commodity !== 'None' && !data.includes(commodity)) {
+          if (commodity !== "None" && !data.includes(commodity)) {
             setCommodity(data[0]);
           }
-        } else { // If no commodities are available
-          setCommodity('None');
+        } else {
+          // If no commodities are available
+          setCommodity("None");
         }
       })
-      .catch(error => {
-        console.error('Error fetching commodities:', error);
+      .catch((error) => {
+        console.error("Error fetching commodities:", error);
       });
 
     let url = `/api/v1/balance-sheet?level=${level}&period=${period}`;
-    if (commodity !== 'None') {
+    if (commodity !== "None") {
       url += `&commodity=${commodity}`;
     }
     if (fromDate) {
@@ -230,13 +249,13 @@ function App() {
     }
 
     fetch(url)
-      .then(response => response.json())
-      .then(data => {
+      .then((response) => response.json())
+      .then((data) => {
         setData(data);
         setLoading(false);
       })
-      .catch(error => {
-        console.error('Error fetching data:', error);
+      .catch((error) => {
+        console.error("Error fetching data:", error);
         setLoading(false);
       });
   }, [level, period, fromDate, toDate, commodity]); // Re-run effect when level, period, fromDate, toDate, or commodity changes
@@ -250,21 +269,35 @@ function App() {
   }
 
   const originalHeaders = Object.keys(data[0]);
-  const otherHeaders = originalHeaders.filter(h => h !== 'Account' && h !== 'Comm').sort();
-  const headers = ['Account', 'Comm', ...otherHeaders];
+  const otherHeaders = originalHeaders
+    .filter((h) => h !== "Account" && h !== "Comm")
+    .sort();
+  const headers = ["Account", "Comm", ...otherHeaders];
 
   return (
     <div className="App">
-      <div style={{ marginBottom: '20px' }}>
+      <div style={{ marginBottom: "20px" }}>
         <label htmlFor="level-select">Detail Level: </label>
-        <select id="level-select" value={level} onChange={(e) => setLevel(e.target.value)}>
-          {[1, 2, 3, 4, 5].map(l => (
-            <option key={l} value={l}>{l}</option>
+        <select
+          id="level-select"
+          value={level}
+          onChange={(e) => setLevel(e.target.value)}
+        >
+          {[1, 2, 3, 4, 5].map((l) => (
+            <option key={l} value={l}>
+              {l}
+            </option>
           ))}
         </select>
 
-        <label htmlFor="period-select" style={{ marginLeft: '20px' }}>Period: </label>
-        <select id="period-select" value={period} onChange={(e) => setPeriod(e.target.value)}>
+        <label htmlFor="period-select" style={{ marginLeft: "20px" }}>
+          Period:{" "}
+        </label>
+        <select
+          id="period-select"
+          value={period}
+          onChange={(e) => setPeriod(e.target.value)}
+        >
           <option value="--days">Days</option>
           <option value="--weeks">Weeks</option>
           <option value="--months">Months</option>
@@ -272,23 +305,57 @@ function App() {
           <option value="--years">Years</option>
         </select>
 
-        <label htmlFor="from-date" style={{ marginLeft: '20px' }}>From: </label>
-        <input type="date" id="from-date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+        <label htmlFor="from-date" style={{ marginLeft: "20px" }}>
+          From:{" "}
+        </label>
+        <input
+          type="date"
+          id="from-date"
+          value={fromDate}
+          onChange={(e) => setFromDate(e.target.value)}
+        />
 
-        <label htmlFor="to-date" style={{ marginLeft: '20px' }}>To: </label>
-        <input type="date" id="to-date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+        <label htmlFor="to-date" style={{ marginLeft: "20px" }}>
+          To:{" "}
+        </label>
+        <input
+          type="date"
+          id="to-date"
+          value={toDate}
+          onChange={(e) => setToDate(e.target.value)}
+        />
 
-        <label htmlFor="commodity-select" style={{ marginLeft: '20px' }}>Commodity: </label>
-        <select id="commodity-select" value={commodity} onChange={(e) => setCommodity(e.target.value)}>
+        <label htmlFor="commodity-select" style={{ marginLeft: "20px" }}>
+          Commodity:{" "}
+        </label>
+        <select
+          id="commodity-select"
+          value={commodity}
+          onChange={(e) => setCommodity(e.target.value)}
+        >
           <option value="None">None</option>
-          {availableCommodities.map(c => (
-            <option key={c} value={c}>{c}</option>
+          {availableCommodities.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
           ))}
         </select>
       </div>
       <Routes>
-        <Route path="/" element={<BalanceSheetTable data={data} headers={headers} selectedCommodity={commodity} />} />
-        <Route path="/expenses/:year" element={<YearlyExpenseChart allData={data} expenseLevel={level} />} />
+        <Route
+          path="/"
+          element={
+            <BalanceSheetTable
+              data={data}
+              headers={headers}
+              selectedCommodity={commodity}
+            />
+          }
+        />
+        <Route
+          path="/expenses/:year"
+          element={<YearlyExpenseChart allData={data} expenseLevel={level} />}
+        />
       </Routes>
     </div>
   );
