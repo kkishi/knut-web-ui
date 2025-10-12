@@ -1,12 +1,20 @@
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useMemo } from "react";
 import * as d3 from "d3";
 
 const SunburstChart = ({ data }) => {
   const svgRef = useRef();
 
+  const color = useMemo(() => {
+    if (!data || !data.children) return null;
+    const colorDomain = data.children.map((child) => child.name);
+    return d3
+      .scaleOrdinal()
+      .domain(colorDomain)
+      .range(d3.quantize(d3.interpolateRainbow, colorDomain.length));
+  }, [data]);
+
   useEffect(() => {
-    // Add null check for data and SVG ref
-    if (!data || !svgRef.current) return;
+    if (!data || !svgRef.current || !color) return;
 
     const width = 920;
     const height = 920;
@@ -14,14 +22,6 @@ const SunburstChart = ({ data }) => {
 
     const format = d3.format(",d");
 
-    // Use all top-level children for color domain
-    const colorDomain = data.children.map((child) => child.name);
-    const color = d3
-      .scaleOrdinal()
-      .domain(colorDomain)
-      .range(d3.quantize(d3.interpolateRainbow, colorDomain.length));
-
-    // Define a radial scale
     const y = d3.scaleLinear().range([0, outerRadius]);
 
     const arc = d3
@@ -45,11 +45,9 @@ const SunburstChart = ({ data }) => {
 
     const root = partition(data);
 
-    // Clear previous SVG contents and store selection
     const svg = d3.select(svgRef.current);
     svg.selectAll("*").remove();
 
-    // Only proceed if we have valid data
     if (!root || !root.descendants) return;
 
     svg
@@ -58,13 +56,9 @@ const SunburstChart = ({ data }) => {
 
     svg
       .selectAll("path")
-      .data(
-        root.descendants().slice(1),
-        (d) => d.data.name + "-" + d.depth + "-" + d.x0
-      ) // Better key function
+      .data(root.descendants().slice(1))
       .join("path")
       .attr("fill", (d) => {
-        // Check for null/undefined before traversing
         if (!d || !d.parent) return color("unknown");
         let ancestor = d;
         while (ancestor.depth > 1 && ancestor.parent)
@@ -83,15 +77,27 @@ const SunburstChart = ({ data }) => {
         return `${names}\nValue: ${format(d.value)}`;
       });
 
-    // Cleanup function
+    svg
+      .selectAll("text")
+      .data(root.descendants().slice(1))
+      .join("text")
+      .attr("transform", (d) => `translate(${arc.centroid(d)})`)
+      .attr("dy", "0.35em")
+      .attr("text-anchor", "middle")
+      .style("font-size", "18px")
+      .style("fill", "white")
+      .style("pointer-events", "none")
+      .text((d) => d.data.name)
+      .filter((d) => d.x1 - d.x0 < 0.12)
+      .remove();
+
     return () => {
       svg.selectAll("*").remove();
     };
-  }, [data]); // dependency array remains the same
+  }, [data, color]);
 
-  // Add error boundary wrapper
   return (
-    <div style={{ width: "100%", height: "80vh" }}>
+    <div style={{ width: "100%", height: "90vh" }}>
       <svg ref={svgRef} style={{ width: "100%", height: "100%" }}></svg>
     </div>
   );
