@@ -54,8 +54,6 @@ const SunburstChart = ({ data }) => {
 
     svg
       .attr("viewBox", [-width / 2, -height / 2, width, height])
-      .attr("width", width)
-      .attr("height", height)
       .style("font", "10px sans-serif");
 
     svg
@@ -93,8 +91,8 @@ const SunburstChart = ({ data }) => {
 
   // Add error boundary wrapper
   return (
-    <div style={{ width: "100%", height: "100%" }}>
-      <svg ref={svgRef}></svg>
+    <div style={{ width: "100%", height: "80vh" }}>
+      <svg ref={svgRef} style={{ width: "100%", height: "100%" }}></svg>
     </div>
   );
 };
