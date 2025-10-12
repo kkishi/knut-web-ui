@@ -9,6 +9,9 @@ import (
 	"log"
 	"net/http"
 	"os/exec"
+	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -171,6 +174,7 @@ func main() {
 	http.HandleFunc("/api/v1/healthz", healthzHandler)
 	http.HandleFunc("/api/v1/balance-sheet", balanceSheetHandler())
 	http.HandleFunc("/api/v1/commodities", commoditiesHandler)
+	http.HandleFunc("/api/v1/journal", journalHandler)
 
 	fmt.Println("Server starting on port 8080...")
 	if err := http.ListenAndServe(":8080", nil); err != nil {
@@ -181,4 +185,106 @@ func main() {
 func commoditiesHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(availableCommodities)
+}
+
+type StructuredTransaction struct {
+	Date        string  `json:"date"`
+	Description string  `json:"description"`
+	Payer       string  `json:"payer"`
+	Payee       string  `json:"payee"`
+	Amount      float64 `json:"amount"`
+	Commodity   string  `json:"commodity"`
+}
+
+func journalHandler(w http.ResponseWriter, r *http.Request) {
+	cmd := exec.Command("knut", "print", appConfig.KnutJournalFilePath)
+	var out bytes.Buffer
+	var stderr bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = &stderr
+
+	if err := cmd.Run(); err != nil {
+		log.Printf("Error executing knut print command: %v\nStderr: %s", err, stderr.String())
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]string{"error": stderr.String()})
+		return
+	}
+
+	structuredTransactions := parseJournal(out.String())
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(structuredTransactions)
+}
+
+func parseJournal(journalContent string) []StructuredTransaction {
+	var transactions []StructuredTransaction
+	blocks := strings.Split(journalContent, "\n\n")
+
+	for _, block := range blocks {
+		if block == "" {
+			continue
+		}
+
+		lines := strings.Split(block, "\n")
+		if len(lines) < 2 {
+			continue
+		}
+
+		firstLine := lines[0]
+		date := ""
+		description := ""
+		postingsStart := 1
+
+		if strings.HasPrefix(firstLine, "@performance") {
+			if len(lines) > 1 {
+				firstLine = lines[1]
+				postingsStart = 2
+			}
+		}
+
+		dateRegex := regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})`)
+		dateMatch := dateRegex.FindStringSubmatch(firstLine)
+		if len(dateMatch) > 1 {
+			date = dateMatch[1]
+		}
+
+		descRegex := regexp.MustCompile(`"(.*?)"`)
+		descMatch := descRegex.FindStringSubmatch(firstLine)
+		if len(descMatch) > 1 {
+			description = descMatch[1]
+		}
+
+		if date == "" {
+			continue
+		}
+
+		for i := postingsStart; i < len(lines); i++ {
+			line := lines[i]
+			parts := regexp.MustCompile(`\s{2,}`).Split(line, -1)
+			if len(parts) == 3 {
+				amountAndCommodity := strings.Fields(parts[2])
+				if len(amountAndCommodity) == 2 {
+					amount, err := strconv.ParseFloat(amountAndCommodity[0], 64)
+					if err != nil {
+						continue
+					}
+					transactions = append(transactions, StructuredTransaction{
+						Date:        date,
+						Description: description,
+						Payer:       strings.TrimSpace(parts[0]),
+						Payee:       strings.TrimSpace(parts[1]),
+						Amount:      amount,
+						Commodity:   amountAndCommodity[1],
+					})
+				}
+			}
+		}
+	}
+
+	sort.Slice(transactions, func(i, j int) bool {
+		return transactions[i].Date > transactions[j].Date
+	})
+
+	return transactions
 }

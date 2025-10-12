@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import "./App.css";
-import { Routes, Route, Link, useParams } from "react-router-dom";
+import { Routes, Route, Link, useParams, useLocation } from "react-router-dom";
 import SunburstChart from "./components/SunburstChart";
+import Journal from "./components/Journal";
 
 const mainAccounts = [
   "Assets",
@@ -208,6 +209,7 @@ function BalanceSheetTable({ data, headers, selectedCommodity }) {
 }
 
 function App() {
+  const location = useLocation();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [level, setLevel] = useState("2"); // Default level
@@ -276,71 +278,79 @@ function App() {
 
   return (
     <div className="App">
-      <div style={{ marginBottom: "20px" }}>
-        <label htmlFor="level-select">Detail Level: </label>
-        <select
-          id="level-select"
-          value={level}
-          onChange={(e) => setLevel(e.target.value)}
-        >
-          {[1, 2, 3, 4, 5].map((l) => (
-            <option key={l} value={l}>
-              {l}
-            </option>
-          ))}
-        </select>
+      <nav>
+        <Link to="/" style={{ marginRight: "10px" }}>
+          Balance Sheet
+        </Link>
+        <Link to="/journal">Journal</Link>
+      </nav>
+      {location.pathname === "/" && (
+        <div style={{ marginBottom: "20px" }}>
+          <label htmlFor="level-select">Detail Level: </label>
+          <select
+            id="level-select"
+            value={level}
+            onChange={(e) => setLevel(e.target.value)}
+          >
+            {[1, 2, 3, 4, 5].map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+          </select>
 
-        <label htmlFor="period-select" style={{ marginLeft: "20px" }}>
-          Period:{" "}
-        </label>
-        <select
-          id="period-select"
-          value={period}
-          onChange={(e) => setPeriod(e.target.value)}
-        >
-          <option value="--days">Days</option>
-          <option value="--weeks">Weeks</option>
-          <option value="--months">Months</option>
-          <option value="--quarters">Quarters</option>
-          <option value="--years">Years</option>
-        </select>
+          <label htmlFor="period-select" style={{ marginLeft: "20px" }}>
+            Period:{" "}
+          </label>
+          <select
+            id="period-select"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+          >
+            <option value="--days">Days</option>
+            <option value="--weeks">Weeks</option>
+            <option value="--months">Months</option>
+            <option value="--quarters">Quarters</option>
+            <option value="--years">Years</option>
+          </select>
 
-        <label htmlFor="from-date" style={{ marginLeft: "20px" }}>
-          From:{" "}
-        </label>
-        <input
-          type="date"
-          id="from-date"
-          value={fromDate}
-          onChange={(e) => setFromDate(e.target.value)}
-        />
+          <label htmlFor="from-date" style={{ marginLeft: "20px" }}>
+            From:{" "}
+          </label>
+          <input
+            type="date"
+            id="from-date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+          />
 
-        <label htmlFor="to-date" style={{ marginLeft: "20px" }}>
-          To:{" "}
-        </label>
-        <input
-          type="date"
-          id="to-date"
-          value={toDate}
-          onChange={(e) => setToDate(e.target.value)}
-        />
+          <label htmlFor="to-date" style={{ marginLeft: "20px" }}>
+            To:{" "}
+          </label>
+          <input
+            type="date"
+            id="to-date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+          />
 
-        <label htmlFor="commodity-select" style={{ marginLeft: "20px" }}>
-          Commodity:{" "}
-        </label>
-        <select
-          id="commodity-select"
-          value={commodity}
-          onChange={(e) => setCommodity(e.target.value)}
-        >
-          <option value="None">None</option>
-          {availableCommodities.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </div>
+          <label htmlFor="commodity-select" style={{ marginLeft: "20px" }}>
+            Commodity:{" "}
+          </label>
+          <select
+            id="commodity-select"
+            value={commodity}
+            onChange={(e) => setCommodity(e.target.value)}
+          >
+            <option value="None">None</option>
+            {availableCommodities.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <Routes>
         <Route
           path="/"
@@ -356,6 +366,7 @@ function App() {
           path="/expenses/:year"
           element={<YearlyExpenseChart allData={data} expenseLevel={level} />}
         />
+        <Route path="/journal" element={<Journal />} />
       </Routes>
     </div>
   );
