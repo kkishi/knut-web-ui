@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.3] - 2025-10-12
+
+### Added
+
+- **Journal Page:**
+  - Created a new "Journal" page to display transactions.
+  - Backend endpoint (`/api/v1/journal`) to serve transaction data.
+  - Parsing logic on the backend to extract structured data from `knut print` output.
+  - Unit test for the journal parsing logic.
+  - Frontend table to display transactions with columns: Date, Description, Payer, Payee, Amount.
+  - Transactions are sorted by date in descending order (most recent first).
+  - Pagination with 100 items per page.
+  - Filtering by Payer and Payee using dropdowns with pre-populated account names.
+
+### Changed
+
+- **Sunburst Chart:**
+  - Made the chart responsive to fit the screen.
+  - Added labels directly onto the chart slices and increased font size.
+- **UI:**
+  - The balance sheet filter form is now only visible on the balance sheet page.
+
 ## [0.1.2] - 2025-10-11
 
 ### Added
